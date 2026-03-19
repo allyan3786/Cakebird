@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flappy Face</title>
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background-color: #2b2b2b;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    #gameContainer {
+        position: relative;
+        width: 320px;
+        height: 480px;
+        background-color: #70c5ce;
+        overflow: hidden;
+        border: 4px solid #fff;
+        border-radius: 10px;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+    }
+    /* Cloud decorations inside container */
+    .cloud {
+        position: absolute;
+        background: rgba(255, 255, 255, 0.8);
+        border-radius: 50px;
+        width: 100px;
+        height: 30px;
+    }
+    .cloud::before, .cloud::after {
+        content: '';
+        position: absolute;
+        background: rgba(255, 255, 255, 0.8);
+        border-radius: 50%;
+    }
+    .cloud::before {
+        width: 50px;
+        height: 50px;
+        top: -20px;
+        left: 15px;
+    }
+    .cloud::after {
+        width: 40px;
+        height: 40px;
+        top: -10px;
+        left: 45px;
+    }
+    #c1 { top: 50px; left: 20px; animation: moveClouds 20s linear infinite; }
+    #c2 { top: 120px; left: 180px; transform: scale(0.6); animation: moveClouds 35s linear infinite; }
+    @keyframes moveClouds {
+        0% { transform: translateX(350px) scale(1); }
+        100% { transform: translateX(-150px) scale(1); }
+    }
+
+    #bird {
+        position: absolute;
+        width: 44px;
+        height: 44px;
+        background-image: url('https://i.ibb.co/qFPTtZ6p/Whats-App-Image-2026-03-19-at-10-07-20-AM.jpg');
+        background-size: cover;
+        background-position: center;
+        border-radius: 50%;
+        left: 50px;
+        top: 220px;
+        z-index: 10;
+        border: 3px solid #ffca28;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        transition: transform 0.1s;
+    }
+    .pipe {
+        position: absolute;
+        width: 60px;
+        background: linear-gradient(90deg, #73bf2e 0%, #89e735 50%, #73bf2e 100%);
+        border: 2px solid #543847;
+        z-index: 5;
+    }
+    .pipe-cap {
+        position: absolute;
+        width: 64px;
+        height: 24px;
+        background: linear-gradient(90deg, #73bf2e 0%, #89e735 50%, #73bf2e 100%);
+        border: 2px solid #543847;
+        left: -4px;
+        z-index: 6;
+        box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+    }
+    #ground {
+        position: absolute;
+        bottom: 0;
+        width: 200%;
+        height: 100px;
+        background: linear-gradient(135deg, #ded895 25%, #d1cb85 25%, #d1cb85 50%, #ded895 50%, #ded895 75%, #d1cb85 75%, #d1cb85 100%);
+        background-size: 20px 20px;
+        border-top: 5px solid #73bf2e;
+        z-index: 15;
+    }
+    #score {
+        position: absolute;
+        top: 20px;
+        left: 0;
+        width: 100%;
+        text-align: center;
+        font-size: 50px;
+        font-weight: 900;
+        color: white;
+        -webkit-text-stroke: 2px #543847;
+        text-shadow: 2px 4px 0 #543847;
+        z-index: 20;
+    }
+    #gameOverBox {
+        position: absolute;
+        top: 130px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #ded895;
+        border: 4px solid #543847;
+        padding: 25px 20px;
+        text-align: center;
+        border-radius: 12px;
+        z-index: 30;
+        display: none;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+    }
+    #gameOverBox h2 {
+        margin: 0 0 10px 0;
+        color: #e86101;
+        font-size: 32px;
+        -webkit-text-stroke: 1px white;
+        text-shadow: 2px 2px 0 #543847;
+    }
+    #gameOverBox p {
+        margin: 5px 0 20px 0;
+        font-size: 22px;
+        font-weight: 800;
+        color: #543847;
+    }
+    button {
+        background: #e86101;
+        color: white;
+        border: 3px solid white;
+        padding: 12px 24px;
+        font-size: 20px;
+        font-weight: bold;
+        border-radius: 8px;
+        cursor: pointer;
+        box-shadow: 0 4px 0 #543847;
+        transition: transform 0.1s, box-shadow 0.1s;
+    }
+    button:active {
+        transform: translateY(4px);
+        box-shadow: 0 0 0 #543847;
+    }
+    #startMessage {
+        position: absolute;
+        top: 200px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 80%;
+        text-align: center;
+        font-size: 26px;
+        font-weight: 900;
+        color: white;
+        -webkit-text-stroke: 1px #543847;
+        text-shadow: 2px 3px 0 #543847;
+        z-index: 20;
+        cursor: pointer;
+        animation: pulse 1s infinite alternate;
+    }
+    @keyframes pulse {
+        0% { transform: translateX(-50%) scale(1); }
+        100% { transform: translateX(-50%) scale(1.05); }
+    }
+</style>
+</head>
+<body>
+
+<div id="gameContainer">
+    <div class="cloud" id="c1"></div>
+    <div class="cloud" id="c2"></div>
+    <div id="bird"></div>
+    <div id="score">0</div>
+    <div id="startMessage">Tap or Space<br>to Fly!</div>
+    <div id="ground"></div>
+    
+    <div id="gameOverBox">
+        <h2>Game Over!</h2>
+        <p>Score: <span id="finalScore">0</span></p>
+        <button id="restartBtn">Play Again</button>
+    </div>
+</div>
+
+<script>
+    const gameContainer = document.getElementById('gameContainer');
+    const birdElement = document.getElementById('bird');
+    const scoreElement = document.getElementById('score');
+    const startMessage = document.getElementById('startMessage');
+    const gameOverBox = document.getElementById('gameOverBox');
+    const finalScoreElement = document.getElementById('finalScore');
+    const restartBtn = document.getElementById('restartBtn');
+    const ground = document.getElementById('ground');
+    
+    // Game constants
+    const GAME_WIDTH = 320;
+    const GAME_HEIGHT = 480;
+    const GROUND_HEIGHT = 100;
+    const BIRD_X = 50;
+    const BIRD_Y = 220;
+    const BIRD_SIZE = 44; // Includes padding/border space for hit calculations
+    const GRAVITY = 0.45;
+    const JUMP_STRENGTH = -6.5;
+    const PIPE_SPEED = 2.5;
+    const PIPE_WIDTH = 60;
+    const PIPE_GAP = 140;
+    const PIPE_SPAWN_INTERVAL = 1600;
+
+    let birdY = BIRD_Y;
+    let birdVelocity = 0;
+    let score = 0;
+    let isGameOver = false;
+    let gameStarted = false;
+    let pipes = [];
+    let lastTime = 0;
+    let animationFrameId;
+    let lastPipeSpawnTime = 0;
+    let groundOffset = 0;
+
+    function resetGame() {
+        birdY = BIRD_Y;
+        birdVelocity = 0;
+        score = 0;
+        isGameOver = false;
+        gameStarted = false;
+        groundOffset = 0;
+        
+        // Remove pipes
+        pipes.forEach(p => {
+            if (p.topEl.parentNode) p.topEl.parentNode.removeChild(p.topEl);
+            if (p.bottomEl.parentNode) p.bottomEl.parentNode.removeChild(p.bottomEl);
+        });
+        pipes = [];
+        
+        scoreElement.textContent = '0';
+        birdElement.style.top = birdY + 'px';
+        birdElement.style.transform = 'rotate(0deg)';
+        gameOverBox.style.display = 'none';
+        startMessage.style.display = 'block';
+    }
+
+    function startGame(time) {
+        if (!gameStarted) {
+            gameStarted = true;
+            isGameOver = false;
+            startMessage.style.display = 'none';
+            lastTime = time;
+            lastPipeSpawnTime = time;
+            birdVelocity = JUMP_STRENGTH;
+            animationFrameId = requestAnimationFrame(gameLoop);
+        } else if (!isGameOver) {
+            birdVelocity = JUMP_STRENGTH;
+        }
+    }
+
+    function createPipe(x) {
+        const minPipeHeight = 50;
+        const maxPipeHeight = GAME_HEIGHT - GROUND_HEIGHT - PIPE_GAP - minPipeHeight;
+        const topPipeHeight = Math.floor(Math.random() * (maxPipeHeight - minPipeHeight + 1) + minPipeHeight);
+        const bottomPipeHeight = GAME_HEIGHT - GROUND_HEIGHT - topPipeHeight - PIPE_GAP;
+
+        const topPipe = document.createElement('div');
+        topPipe.className = 'pipe';
+        topPipe.style.left = x + 'px';
+        topPipe.style.top = '0px';
+        topPipe.style.height = topPipeHeight + 'px';
+        
+        const topCap = document.createElement('div');
+        topCap.className = 'pipe-cap';
+        topCap.style.bottom = '-2px';
+        topPipe.appendChild(topCap);
+
+        const bottomPipe = document.createElement('div');
+        bottomPipe.className = 'pipe';
+        bottomPipe.style.left = x + 'px';
+        bottomPipe.style.top = (topPipeHeight + PIPE_GAP) + 'px';
+        bottomPipe.style.height = bottomPipeHeight + 'px';
+
+        const bottomCap = document.createElement('div');
+        bottomCap.className = 'pipe-cap';
+        bottomCap.style.top = '-2px';
+        bottomPipe.appendChild(bottomCap);
+
+        gameContainer.appendChild(topPipe);
+        gameContainer.appendChild(bottomPipe);
+
+        return {
+            x: x,
+            topEl: topPipe,
+            bottomEl: bottomPipe,
+            passed: false
+        };
+    }
+
+    function updatePipes(deltaTime) {
+        for (let i = 0; i < pipes.length; i++) {
+            let p = pipes[i];
+            p.x -= PIPE_SPEED;
+            p.topEl.style.left = p.x + 'px';
+            p.bottomEl.style.left = p.x + 'px';
+
+            // Point scored
+            if (!p.passed && p.x + PIPE_WIDTH < BIRD_X) {
+                p.passed = true;
+                score++;
+                scoreElement.textContent = score;
+            }
+
+            // Simple collision check
+            const hitPadding = 5; // make collision slightly forgiving
+            const bLeft = BIRD_X + hitPadding;
+            const bRight = BIRD_X + BIRD_SIZE - hitPadding;
+            const bTop = birdY + hitPadding;
+            const bBottom = birdY + BIRD_SIZE - hitPadding;
+
+            const pLeft = p.x;
+            const pRight = p.x + PIPE_WIDTH;
+            const pPassStart = parseInt(p.bottomEl.style.top) - PIPE_GAP;
+            const pPassEnd = parseInt(p.bottomEl.style.top);
+
+            // X-axis collision
+            if (bRight > pLeft && bLeft < pRight) {
+                // Y-axis collision
+                if (bTop < pPassStart || bBottom > pPassEnd) {
+                    gameOver();
+                }
+            }
+        }
+
+        // Clean up memory
+        if (pipes.length > 0 && pipes[0].x < -PIPE_WIDTH) {
+            let p = pipes.shift();
+            p.topEl.parentNode.removeChild(p.topEl);
+            p.bottomEl.parentNode.removeChild(p.bottomEl);
+        }
+    }
+
+    function gameOver() {
+        isGameOver = true;
+        cancelAnimationFrame(animationFrameId);
+        finalScoreElement.textContent = score;
+        gameOverBox.style.display = 'block';
+    }
+
+    function gameLoop(time) {
+        if (isGameOver) return;
+
+        let deltaTime = time - lastTime;
+        lastTime = time;
+
+        // Animate ground
+        groundOffset -= PIPE_SPEED;
+        if(groundOffset <= -40) groundOffset = 0;
+        ground.style.transform = `translateX(${groundOffset}px)`;
+
+        // Gravity affects velocity, velocity affects position
+        birdVelocity += GRAVITY;
+        birdY += birdVelocity;
+        
+        // Render bird
+        birdElement.style.top = birdY + 'px';
+        let rotation = Math.min((birdVelocity / JUMP_STRENGTH) * -45, 90);
+        if (birdVelocity > 0) {
+            rotation = Math.min((birdVelocity / 15) * 90, 90);
+        }
+        birdElement.style.transform = `rotate(${rotation}deg)`;
+
+        // Ground/ceiling collision
+        if (birdY + BIRD_SIZE >= GAME_HEIGHT - GROUND_HEIGHT) {
+            birdY = GAME_HEIGHT - GROUND_HEIGHT - BIRD_SIZE;
+            birdElement.style.top = birdY + 'px';
+            gameOver();
+        } else if (birdY < 0) {
+            birdY = 0;
+            birdVelocity = 0;
+        }
+
+        // Spawn logic
+        if (time - lastPipeSpawnTime > PIPE_SPAWN_INTERVAL) {
+            pipes.push(createPipe(GAME_WIDTH));
+            lastPipeSpawnTime = time;
+        }
+
+        updatePipes(deltaTime);
+
+        if (!isGameOver) {
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+    }
+
+    function handleInput(e) {
+        // Only allow spacebar for keyboard input
+        if (e.type === 'keydown' && e.code !== 'Space') return;
+        
+        // Prevent default scrolling via space or touch gestures
+        if (e.type === 'keydown' || e.type === 'touchstart') e.preventDefault(); 
+        
+        if (!gameStarted || !isGameOver) {
+            requestAnimationFrame(time => {
+                startGame(time);
+            });
+        }
+    }
+
+    window.addEventListener('keydown', handleInput);
+    gameContainer.addEventListener('mousedown', handleInput);
+    gameContainer.addEventListener('touchstart', handleInput, {passive: false});
+
+    restartBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); // prevent triggering a jump immediately
+        resetGame();
+    });
+
+    resetGame();
+</script>
+
+</body>
+</html>
